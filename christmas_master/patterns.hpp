@@ -171,7 +171,7 @@ namespace ChristmasPatterns
                 const float height = (map->z(i) - minZ) / zRange;
                 float phase = map->th(i) / (2 * M_PI) + turns * height - lfo.getPhase();
                 phase -= std::round(phase);
-                const float brightness = 0.12f + 0.88f * std::max(0.0f, 1.0f - std::fabs(phase) / stripeWidth);
+                const float brightness = std::max(0.0f, 1.0f - std::fabs(phase) / stripeWidth);
                 pixels[i] = params->getGradient(height * 255) * brightness * transition.getValue();
             }
         }
@@ -217,7 +217,7 @@ namespace ChristmasPatterns
                 const float angle = map->th(i);
                 const float bandPhase = height * 2 + 0.12f * std::sin(angle - anglePhase) - 2 * lfo.getPhase();
                 const float distance = std::fabs(bandPhase - std::round(bandPhase));
-                const float brightness = 0.12f + 0.88f * std::max(0.0f, 1.0f - distance / bandWidth);
+                const float brightness = std::max(0.0f, 1.0f - distance / bandWidth);
                 pixels[i] = params->getGradient(height * 255) * brightness * transition.getValue();
             }
         }
@@ -289,7 +289,7 @@ namespace ChristmasPatterns
                     const float edgeFade = std::min(1.0f, std::min(fall, 1 - fall) * 8);
                     brightness = std::max(brightness, std::max(0.0f, 1.0f - distance) * edgeFade);
                 }
-                pixels[i] = color * (0.08f + 0.92f * brightness) * fade;
+                pixels[i] = color * brightness * fade;
             }
         }
     };
@@ -326,14 +326,63 @@ namespace ChristmasPatterns
         float x(int i) const { return map->r(i) * std::cos(map->th(i)) / maxRadius; }
     };
 
-    inline RGBA blendColors(const RGBA &a, const RGBA &b, float mix)
+    class Background : public Pattern<RGBA>
     {
-        return RGBA(
-            a.R * mix + b.R * (1 - mix),
-            a.G * mix + b.G * (1 - mix),
-            a.B * mix + b.B * (1 - mix),
-            a.A * mix + b.A * (1 - mix));
-    }
+    public:
+        enum class Style { Solid, VerticalGradient, RotatingGradient, Pulse, ColorDrift };
+
+    private:
+        TreeCoordinates tree;
+        Style style;
+        Transition transition;
+        LFO<SinFast> lfo;
+
+    public:
+        Background(PixelMap3d::CylindricalPtr map, Style style, const char *name)
+            : tree(map), style(style)
+        {
+            this->name = name;
+        }
+
+        inline void Calculate(RGBA *pixels, int width, bool active, Params *params) override
+        {
+            if (!transition.Calculate(active))
+                return;
+            lfo.setPeriod(params->getVelocity(30000, 8000));
+            const float phase = lfo.getPhase();
+            const float fade = transition.getValue();
+            const float pulse = 0.5f - 0.5f * std::cos(phase * 2 * M_PI);
+            RGBA primary = params->getPrimaryColor();
+            RGBA secondary = params->getSecondaryColor();
+            for (int i = 0; i < std::min(width, tree.size()); i++)
+            {
+                RGBA color;
+                switch (style)
+                {
+                case Style::Solid:
+                    color = primary;
+                    break;
+                case Style::VerticalGradient:
+                    color = params->getGradient(tree.height(i) * 255);
+                    break;
+                case Style::RotatingGradient:
+                {
+                    float position = tree.angle(i) / (2 * M_PI) - phase;
+                    position -= std::floor(position);
+                    color = params->getGradient(position * 255);
+                    break;
+                }
+                case Style::Pulse:
+                    color = primary * pulse;
+                    break;
+                case Style::ColorDrift:
+                    color = secondary + primary * pulse;
+                    break;
+                }
+                pixels[i] = color * fade;
+            }
+        }
+    };
 
     class BreathingTiers : public Pattern<RGBA>
     {
@@ -358,7 +407,7 @@ namespace ChristmasPatterns
             {
                 const float height = tree.height(i);
                 const int tier = std::min(3, static_cast<int>(height * 4));
-                const float brightness = 0.35f + 0.65f * (0.5f + 0.5f * std::cos(phase - tier * M_PI / 2));
+                const float brightness = 0.5f + 0.5f * std::cos(phase - tier * M_PI / 2);
                 pixels[i] = params->getGradient(height * 255) * brightness * fade;
             }
         }
@@ -390,7 +439,7 @@ namespace ChristmasPatterns
             for (int i = 0; i < std::min(width, tree.size()); i++)
             {
                 const float mix = std::clamp((boundary - tree.height(i) + edge) / (2 * edge), 0.0f, 1.0f);
-                pixels[i] = blendColors(primary, secondary, mix) * fade;
+                pixels[i] = (secondary + primary * mix) * fade;
             }
         }
     };
@@ -421,7 +470,7 @@ namespace ChristmasPatterns
                 const float distance = std::fabs(std::remainder(tree.angle(i) - angle, 2 * M_PI));
                 const float position = std::min(distance / halfWidth, 1.0f);
                 const float glow = 0.5f + 0.5f * std::cos(position * M_PI);
-                pixels[i] = color * (0.15f + 0.85f * glow) * fade;
+                pixels[i] = color * glow * fade;
             }
         }
     };
@@ -451,7 +500,7 @@ namespace ChristmasPatterns
                 const float angle = tree.angle(i);
                 const float patch = 0.5f + 0.5f * std::cos(2 * angle) * std::cos(4 * M_PI * height);
                 const float pulse = 0.5f + 0.5f * std::cos(phase + angle + 2 * M_PI * height);
-                const float brightness = 0.2f + 0.8f * patch * patch * pulse;
+                const float brightness = patch * patch * pulse;
                 pixels[i] = params->getGradient(height * 255) * brightness * fade;
             }
         }
@@ -482,7 +531,7 @@ namespace ChristmasPatterns
             {
                 const float boundary = 0.5f + tilt * tree.x(i);
                 const float mix = std::clamp((tree.height(i) - boundary + 0.1f) / 0.2f, 0.0f, 1.0f);
-                pixels[i] = blendColors(primary, secondary, mix) * fade;
+                pixels[i] = (secondary + primary * mix) * fade;
             }
         }
     };

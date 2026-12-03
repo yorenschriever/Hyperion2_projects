@@ -58,8 +58,6 @@ Hyperion hyp;
 
 int main()
 {
-  const int columnIndex = 1;
-
   PixelMap3dPtr map = treeMap.getPtr();
   float normal[3] = {1, 0, 0};
   map = map->rotate(90, normal)->resize(1.3);       
@@ -68,36 +66,39 @@ int main()
   auto mapFront = map->toFrontView();
   auto mapc = map->resize(1,1,0.2)->toCylindricalXY();
 
-  auto input = new ControlHubInput<RGBA>(
-      map->size(),
-      &hyp.hub,
-      columnIndex,
-      {
-          new GlowPulsePattern(),
-          new DitheredGradientPattern(),
-          new GradientPattern(),
+  std::vector<ControlHubInput<RGBA>::SlotPattern> patterns =
+    {
+      {.column = 1, .slot = 0, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::Solid, "Solid")},
+      {.column = 1, .slot = 1, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::VerticalGradient, "Vertical gradient")},
+      {.column = 1, .slot = 2, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::RotatingGradient, "Rotating gradient")},
+      {.column = 1, .slot = 3, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::Pulse, "Slow pulse")},
+      {.column = 1, .slot = 4, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::ColorDrift, "Color drift")},
+  
 
-          new Mapped2dPatterns::Lighthouse(mapTopp),
-          new Mapped2dPatterns::HorizontalSin(mapTopp),
-          new Mapped2dPatterns::HorizontalSaw(mapTopp),
+      {.column = 2, .slot = 0, .pattern = new GlowPulsePattern()},
+      {.column = 2, .slot = 1, .pattern = new DitheredGradientPattern()},
+      {.column = 2, .slot = 2, .pattern = new GradientPattern()},
 
-          new Mapped2dPatterns::HorizontalGradientPattern(mapFront),
-          new Mapped2dPatterns::VerticalGradientPattern(mapFront),
-          new Mapped2dPatterns::AngularFadePattern(mapTopp),
+      {.column = 3, .slot = 0, .pattern = new Mapped2dPatterns::Lighthouse(mapTopp)},
+      {.column = 3, .slot = 1, .pattern = new Mapped2dPatterns::HorizontalSin(mapTopp)},
+      {.column = 3, .slot = 2, .pattern = new Mapped2dPatterns::HorizontalSaw(mapTopp)},
 
-          new ChristmasPatterns::CandyCaneHelix(mapc),
-          new ChristmasPatterns::RotatingBands(mapc),
-          new ChristmasPatterns::Snowfall(map),
+      {.column = 3, .slot = 3, .pattern = new Mapped2dPatterns::HorizontalGradientPattern(mapFront)},
+      {.column = 3, .slot = 4, .pattern = new Mapped2dPatterns::VerticalGradientPattern(mapFront)},
+      {.column = 3, .slot = 5, .pattern = new Mapped2dPatterns::AngularFadePattern(mapTopp)},
 
-          new ChristmasPatterns::BreathingTiers(mapc),
-          new ChristmasPatterns::ColorWipe(mapc),
-          new ChristmasPatterns::LighthouseGlow(mapc),
-          new ChristmasPatterns::ChunkyTwinkle(mapc),
-          new ChristmasPatterns::TwoToneTilt(mapc),
+      {.column = 4, .slot = 0, .pattern = new ChristmasPatterns::CandyCaneHelix(mapc)},
+      {.column = 4, .slot = 1, .pattern = new ChristmasPatterns::RotatingBands(mapc)},
+      {.column = 4, .slot = 2, .pattern = new ChristmasPatterns::Snowfall(map)},
 
-          //{.column = Columns::LIGHTNING, .slot = 0, .pattern = new MonochromePatterns::BeatStepPattern()},
-
-      });
+      {.column = 4, .slot = 3, .pattern = new ChristmasPatterns::BreathingTiers(mapc)},
+      {.column = 4, .slot = 4, .pattern = new ChristmasPatterns::ColorWipe(mapc)},
+      {.column = 4, .slot = 5, .pattern = new ChristmasPatterns::LighthouseGlow(mapc)},
+      {.column = 4, .slot = 6, .pattern = new ChristmasPatterns::ChunkyTwinkle(mapc)},
+      {.column = 4, .slot = 7, .pattern = new ChristmasPatterns::TwoToneTilt(mapc)},
+    };
+  
+  auto input = new ControlHubInput<RGBA>(map->size(), &hyp.hub, patterns);
   distributeAndMonitor<GRB, RGBA>(
       &hyp, input, map,
       {
@@ -108,8 +109,8 @@ int main()
 
       }, NeopixelLut, 0.03);
 
-  hyp.hub.setColumnName(columnIndex, "Led");
-  hyp.hub.setFlashColumn(columnIndex, false, true);
+  hyp.hub.setColumnName(1, "Background");
+  hyp.hub.setColumnName(2, "Led");
 
   addPaletteColumn(&hyp, 0);
 
