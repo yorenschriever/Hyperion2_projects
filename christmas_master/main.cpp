@@ -85,6 +85,18 @@ int main()
           new Mapped2dPatterns::VerticalGradientPattern(mapFront),
           new Mapped2dPatterns::AngularFadePattern(mapTopp),
 
+          new ChristmasPatterns::CandyCaneHelix(mapc),
+          new ChristmasPatterns::RotatingBands(mapc),
+          new ChristmasPatterns::Snowfall(map),
+
+          new ChristmasPatterns::BreathingTiers(mapc),
+          new ChristmasPatterns::ColorWipe(mapc),
+          new ChristmasPatterns::LighthouseGlow(mapc),
+          new ChristmasPatterns::ChunkyTwinkle(mapc),
+          new ChristmasPatterns::TwoToneTilt(mapc),
+
+          //{.column = Columns::LIGHTNING, .slot = 0, .pattern = new MonochromePatterns::BeatStepPattern()},
+
       });
   distributeAndMonitor<GRB, RGBA>(
       &hyp, input, map,
