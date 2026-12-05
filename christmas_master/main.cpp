@@ -3,7 +3,7 @@
 #include "common/setViewParams.hpp"
 #include "common/patterns/patterns-mapped-3d.hpp"
 #include "common/patterns/patterns-mapped-2d.hpp"
-#include "map.hpp"
+#include "map-1100.hpp"
 #include "patterns.hpp"
 
 
@@ -60,9 +60,14 @@ int main()
 {
   PixelMap3dPtr map = treeMap.getPtr();
   float normal[3] = {1, 0, 0};
-  map = map->rotate(90, normal)->resize(1.3);       
+  map = map->rotate(-90, normal)->resize(1.3);    
+
+  float normalZ[3] = {0, 0, 1};
+  map = map->rotate(25, normalZ);  
+  map = map->translate(0,0,-.1);
+
   auto mapTop = map->toTopView()->resize(1.2);
-  auto mapTopp = mapTop->toPolar();
+  auto mapTopp = mapTop->toPolar()->rotate(90);
   auto mapFront = map->toFrontView();
   auto mapc = map->resize(1,1,0.2)->toCylindricalXY();
 
@@ -73,29 +78,41 @@ int main()
       {.column = 1, .slot = 2, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::RotatingGradient, "Rotating gradient")},
       {.column = 1, .slot = 3, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::Pulse, "Slow pulse")},
       {.column = 1, .slot = 4, .pattern = new ChristmasPatterns::Background(mapc, ChristmasPatterns::Background::Style::ColorDrift, "Color drift")},
-  
 
-      {.column = 2, .slot = 0, .pattern = new GlowPulsePattern()},
-      {.column = 2, .slot = 1, .pattern = new DitheredGradientPattern()},
-      {.column = 2, .slot = 2, .pattern = new GradientPattern()},
+      {.column = 2, .slot = 0, .pattern = new ChristmasPatterns::GradientBackground(mapc, ChristmasPatterns::GradientBackground::Style::Wash, "Gradient wash")},
+      {.column = 2, .slot = 1, .pattern = new ChristmasPatterns::GradientBackground(mapc, ChristmasPatterns::GradientBackground::Style::VerticalWave, "Gradient vertical wave")},
+      {.column = 2, .slot = 2, .pattern = new ChristmasPatterns::GradientBackground(mapc, ChristmasPatterns::GradientBackground::Style::Orbit, "Gradient orbit")},
+      {.column = 2, .slot = 3, .pattern = new ChristmasPatterns::GradientBackground(mapc, ChristmasPatterns::GradientBackground::Style::Ripples, "Gradient ripples")},
+      {.column = 2, .slot = 4, .pattern = new ChristmasPatterns::GradientBackground(mapc, ChristmasPatterns::GradientBackground::Style::Sway, "Gradient sway")},
 
-      {.column = 3, .slot = 0, .pattern = new Mapped2dPatterns::Lighthouse(mapTopp)},
-      {.column = 3, .slot = 1, .pattern = new Mapped2dPatterns::HorizontalSin(mapTopp)},
-      {.column = 3, .slot = 2, .pattern = new Mapped2dPatterns::HorizontalSaw(mapTopp)},
+      {.column = 3, .slot = 0, .pattern = new GlowPulsePattern()},
+      {.column = 3, .slot = 1, .pattern = new DitheredGradientPattern(map)},
+      {.column = 3, .slot = 2, .pattern = new GradientPattern(map)},
+      {.column = 3, .slot = 3, .pattern = new ChristmasPatterns::TwoToneTilt(mapc)},
 
-      {.column = 3, .slot = 3, .pattern = new Mapped2dPatterns::HorizontalGradientPattern(mapFront)},
-      {.column = 3, .slot = 4, .pattern = new Mapped2dPatterns::VerticalGradientPattern(mapFront)},
-      {.column = 3, .slot = 5, .pattern = new Mapped2dPatterns::AngularFadePattern(mapTopp)},
+      {.column = 4, .slot = 0, .pattern = new Mapped2dPatterns::Lighthouse(mapTopp)},
+      {.column = 4, .slot = 1, .pattern = new Mapped2dPatterns::HorizontalSin(mapTopp)},
+      {.column = 4, .slot = 2, .pattern = new Mapped2dPatterns::HorizontalSaw(mapTopp)},
+      {.column = 4, .slot = 3, .pattern = new Mapped2dPatterns::HorizontalGradientPattern(mapFront)},
+      {.column = 4, .slot = 4, .pattern = new Mapped2dPatterns::VerticalGradientPattern(mapFront)},
+      {.column = 4, .slot = 5, .pattern = new Mapped2dPatterns::AngularFadePattern(mapTopp)},
 
-      {.column = 4, .slot = 0, .pattern = new ChristmasPatterns::CandyCaneHelix(mapc)},
-      {.column = 4, .slot = 1, .pattern = new ChristmasPatterns::RotatingBands(mapc)},
-      {.column = 4, .slot = 2, .pattern = new ChristmasPatterns::Snowfall(map)},
+      {.column = 5, .slot = 0, .pattern = new ChristmasPatterns::CandyCaneHelix(mapc)},
+      {.column = 5, .slot = 1, .pattern = new ChristmasPatterns::RotatingBands(mapc)},
+      {.column = 5, .slot = 2, .pattern = new ChristmasPatterns::Snowfall(map)},
+      {.column = 5, .slot = 3, .pattern = new ChristmasPatterns::BreathingTiers(mapc)},
+      {.column = 5, .slot = 4, .pattern = new ChristmasPatterns::ColorWipe(mapc)},
+      {.column = 5, .slot = 5, .pattern = new ChristmasPatterns::LighthouseGlow(mapc)},
+      {.column = 5, .slot = 6, .pattern = new ChristmasPatterns::ChunkyTwinkle(mapc)},
 
-      {.column = 4, .slot = 3, .pattern = new ChristmasPatterns::BreathingTiers(mapc)},
-      {.column = 4, .slot = 4, .pattern = new ChristmasPatterns::ColorWipe(mapc)},
-      {.column = 4, .slot = 5, .pattern = new ChristmasPatterns::LighthouseGlow(mapc)},
-      {.column = 4, .slot = 6, .pattern = new ChristmasPatterns::ChunkyTwinkle(mapc)},
-      {.column = 4, .slot = 7, .pattern = new ChristmasPatterns::TwoToneTilt(mapc)},
+      {.column = 6, .slot = 0, .pattern = new ChristmasPatterns::GradientForeground(mapc, ChristmasPatterns::GradientForeground::Style::Ring, "Gradient ring")},
+      {.column = 6, .slot = 1, .pattern = new ChristmasPatterns::GradientForeground(mapc, ChristmasPatterns::GradientForeground::Style::Helix, "Gradient helix")},
+      {.column = 6, .slot = 2, .pattern = new ChristmasPatterns::GradientForeground(mapc, ChristmasPatterns::GradientForeground::Style::Beams, "Gradient beams")},
+      {.column = 6, .slot = 3, .pattern = new ChristmasPatterns::GradientForeground(mapc, ChristmasPatterns::GradientForeground::Style::Ornaments, "Gradient ornaments")},
+      {.column = 6, .slot = 4, .pattern = new ChristmasPatterns::GradientForeground(mapc, ChristmasPatterns::GradientForeground::Style::Dashes, "Gradient dashes")},
+      
+      {.column = 7, .slot = 0, .pattern = new ChristmasPatterns::TextTicker(mapFront, "MERRY CHRISTMAS")},
+      {.column = 7, .slot = 1, .pattern = new ChristmasPatterns::TextTicker(mapFront, "NATASJA")},
     };
   
   auto input = new ControlHubInput<RGBA>(map->size(), &hyp.hub, patterns);
@@ -107,10 +124,15 @@ int main()
           {"hyperslave3.local", 9613, 150},
           {"hyperslave3.local", 9614, 100},
 
+          {"hyperslave3.local", 9615, 150},
+          {"hyperslave3.local", 9616, 150},
+          {"hyperslave3.local", 9617, 150},
+          {"hyperslave3.local", 9618, 100},
+
       }, NeopixelLut, 0.03);
 
-  hyp.hub.setColumnName(1, "Background");
-  hyp.hub.setColumnName(2, "Led");
+//   hyp.hub.setColumnName(1, "Background");
+//   hyp.hub.setColumnName(2, "Led");
 
   addPaletteColumn(&hyp, 0);
 

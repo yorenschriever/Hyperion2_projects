@@ -3,10 +3,10 @@
 
 LUT *NeopixelLut = new ColorCorrectionLUT(1.5, 255, 255, 255, 255);
 
-const int channelCount = 4;
+const int channelCount = 8;
 
 //number of leds on each output
-const int sizes[channelCount] = {150,150,150,100};
+const int sizes[channelCount] = {150,150,150,150,150,150,150,150};
 
 Hyperion hyp;
 
