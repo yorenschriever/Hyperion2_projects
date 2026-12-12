@@ -65,7 +65,7 @@ public:
 
         for (int index = 0; index < width; index++)
         {
-            bool col = map->z(index)+noise[index] < 0;
+            bool col = map->z(index)+noise[index] > 0;
             //(index - width*noise[index] > 0.5)
             RGBA color = col ? params->getSecondaryColor() : params->getPrimaryColor();
             RGBA dimmedColor = color * transition.getValue();

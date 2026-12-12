@@ -63,7 +63,7 @@ int main()
   map = map->rotate(-90, normal)->resize(1.3);    
 
   float normalZ[3] = {0, 0, 1};
-  map = map->rotate(25, normalZ);  
+  map = map->rotate(30, normalZ);  
   map = map->translate(0,0,-.1);
 
   auto mapTop = map->toTopView()->resize(1.2);
