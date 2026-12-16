@@ -5,6 +5,7 @@
 #include "common/patterns/patterns-mapped-2d.hpp"
 #include "common/patterns/patterns-trigger.hpp"
 #include "patterns-ledster.hpp"
+#include "patterns-memento.hpp"
 #include "patterns-freak.hpp"
 #include "mapping/ledster-map.hpp"
 
@@ -37,8 +38,8 @@ enum Column
     MASK = 6,
     TRIGGER = 7,
     FLASH = 8,
-
-    DEBUG = 9
+    MEMENTO = 9,
+    DEBUG = 10
 };
 
 int main()
@@ -48,7 +49,8 @@ int main()
 
     Distribution distribution =
     {
-        {"hyperslave5.local", 9621, nleds/2},
+        {"hyperslave5.local", 9621, 271},
+        {"hyperslave6.local", 9622, 481-271},
     };
 
     auto input = new ControlHubInput<RGBA>(
@@ -114,6 +116,18 @@ int main()
             {.column = SPARSE, .slot = 4, .pattern = new SinChase()},
             {.column = SPARSE, .slot = 5, .pattern = new SawChasePattern()},
 
+            {.column = MEMENTO, .slot = 0, .pattern = new Patterns::SnakePattern()},
+            {.column = MEMENTO, .slot = 1, .pattern = new Patterns::XY(ledsterMap)},
+            {.column = MEMENTO, .slot = 2, .pattern = new Patterns::PetalRotatePattern()},
+            {.column = MEMENTO, .slot = 3, .pattern = new Patterns::Lighthouse(pLedsterMap)},
+            {.column = MEMENTO, .slot = 4, .pattern = new Patterns::SnowflakePatternLedster()},
+            {.column = MEMENTO, .slot = 5, .pattern = new Patterns::PetalChase(pLedsterMap)},
+            {.column = MEMENTO, .slot = 6, .pattern = new Patterns::RibbenClivePattern<Glow>()},
+            {.column = MEMENTO, .slot = 7, .pattern = new Patterns::SegmentChasePattern()},
+            {.column = MEMENTO, .slot = 8, .pattern = new Patterns::GrowingCirclesPattern(ledsterMap)},
+            {.column = MEMENTO, .slot = 9, .pattern = new Patterns::GlowPulsePattern()},
+            {.column = MEMENTO, .slot = 10, .pattern = new Patterns::SpiralPattern(pLedsterMap)},
+
             {.column = TRIGGER, .slot = 0, .pattern = new TriggerPatterns::FadingNoisePattern()},
             {.column = TRIGGER, .slot = 1, .pattern = new TriggerPatterns::PulsePattern()},
             {.column = TRIGGER, .slot = 2, .pattern = new TriggerPatterns::SlowPulsePattern()},
@@ -150,6 +164,7 @@ int main()
     hyp.hub.setColumnName(MASK, "Mask");
     hyp.hub.setColumnName(TRIGGER, "Trigger");
     hyp.hub.setColumnName(FLASH, "Flash");
+    hyp.hub.setColumnName(MEMENTO, "Memento");
     hyp.hub.setColumnName(DEBUG, "Debug");
 
     hyp.hub.buttonPressed(PALETTE, 0);
