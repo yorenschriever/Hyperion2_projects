@@ -71,7 +71,7 @@ int main()
 
     hyp.start();
 
-    Tempo::AddSource(new ConstantTempo(120));
+    // Tempo::AddSource(new ConstantTempo(120));
 
     while (1)
         Thread::sleep(1000);

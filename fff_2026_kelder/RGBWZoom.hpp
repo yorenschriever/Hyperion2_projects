@@ -10,6 +10,8 @@ public:
         this->G = 0;
         this->B = 0;
         this->W = 0;
+        this->Dim=1;
+        this->Strobe=0;
         this->Zoom = 0;
     }
 
@@ -19,6 +21,8 @@ public:
         this->G = G;
         this->B = B;
         this->W = W;
+        this->Dim=1;
+        this->Strobe=0;
         this->Zoom = Zoom;
     }
 
@@ -29,6 +33,9 @@ public:
         this->G = rgbw.G;   
         this->B = rgbw.B;
         this->W = 0;
+        this->Dim=30;
+        this->Strobe=0;
+        this->Zoom=Zoom;
         // this->W = rgbw.W;
     }
 
@@ -48,5 +55,5 @@ public:
         W = (W * value) >> 8;
     }
 
-    uint8_t R, G, B, W, Zoom;
+    uint8_t R, G, B, W, Dim, Strobe, Zoom;
 };

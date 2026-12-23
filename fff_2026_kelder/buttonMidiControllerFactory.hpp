@@ -18,7 +18,7 @@ public:
             // {.midiNotesOn={5}, .columnIndex=Columns::WINGS_FLASH , .slotIndex= 1},
             // {.midiNotesOn={6}, .columnIndex=Columns::WINGS_FLASH , .slotIndex= 2},
 
-            {.midiNotesOn={7},  .columnIndex=Columns::LEDPAR ,          .slotIndex= 7}, // rood, fire
+            {.midiNotesOn={7},  .columnIndex=Columns::LEDPAR ,          .slotIndex= 5}, // rood, fire
             {.midiNotesOn={8},  .columnIndex=Columns::SUNSTRIP ,        .slotIndex=11}, // groen, strobe
             {.midiNotesOn={9},  .columnIndex=Columns::LEDBARS_TRIGGER ,   .slotIndex= 7}, // paars, smoke
             {.midiNotesOn={10}, .columnIndex=Columns::SPARKS ,           .slotIndex= 8}, // Wit, glitch
