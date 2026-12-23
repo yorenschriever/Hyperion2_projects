@@ -10,7 +10,7 @@
 #include "common/patterns/patterns-trigger.hpp"
 #include "clock-patterns.hpp"
 #include "freak-patterns.hpp"
-#include "patterns-ledster.hpp"
+#include "ledster-patterns.hpp"
 #include "mapping/clock-map.hpp"
 #include "mapping/freak-map.hpp"
 #include "mapping/colander-map.hpp"
@@ -44,7 +44,9 @@ enum Columns
     LEDSTER_FLASH = 19,
     LEDSTER_MEMENTO = 20,
 
-    DEBUG = 21
+    SPECIAL = 21,   
+
+    DEBUG = 22
 };
 
 LUT *GammaLut8 = new GammaLUT(2.5, 255);
@@ -57,6 +59,7 @@ void addColander();
 void addFreak();
 void addSparks();
 void addLedster();
+void addSpecial();
 
 Hyperion hyp;
 Combine dmxCombine;
@@ -73,6 +76,10 @@ int main()
     addFreak();
     addSparks();
     addLedster();
+    addSpecial(); 
+
+    hyp.hub.setColumnName(DEBUG, "Debug");
+    hyp.hub.setColumnName(SPECIAL, "Special");
 
     hyp.start();
 
@@ -385,8 +392,10 @@ void addLedster()
     };
 
     Distribution distribution = {
-        {"hyperslave6.local", 9621, 271},
-        {"hyperslave6.local", 9622, 210},
+        // {"hyperslave6.local", 9621, 271},
+        // {"hyperslave6.local", 9622, 210},
+
+        {"hyperslave6.local", 9621, 481},
     };
 
     auto input = new ControlHubInput<RGBA>(
@@ -500,6 +509,37 @@ void addLedster()
     hyp.hub.setColumnName(LEDSTER_MEMENTO, "Ledster Memento");
     hyp.hub.setFlashColumn(LEDSTER_TRIGGER);
     hyp.hub.setFlashColumn(LEDSTER_FLASH);
+}
+
+void addSpecial()
+{
+    auto incandescentLut8 = new IncandescentLUT(2.5, 255, 24);
+    auto map = circleMap(3);
+    int size = map->size();
+    auto input = new ControlHubInput<Monochrome>(
+        size,
+        &hyp.hub,
+        {
+            {.column = SPECIAL, .slot = 0, .pattern = new MonochromePatterns::OnPattern()},
+            {.column = SPECIAL, .slot = 1, .pattern = new MonochromePatterns::GlowPattern()},
+            {.column = SPECIAL, .slot = 2, .pattern = new MonochromePatterns::SinPattern()},
+            {.column = SPECIAL, .slot = 3, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
+            {.column = SPECIAL, .slot = 4, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
+            {.column = SPECIAL, .slot = 5, .pattern = new MonochromePatterns::SlowStrobePattern()},
+            {.column = SPECIAL, .slot = 6, .pattern = new MonochromePatterns::BlinderPattern()},
+            {.column = SPECIAL, .slot = 7, .pattern = new MonochromePatterns::BeatAllFadePattern()},
+            {.column = SPECIAL, .slot = 8, .pattern = new MonochromePatterns::BeatShakePattern()},
+            {.column = SPECIAL, .slot = 9, .pattern = new MonochromePatterns::GlitchPattern()},
+            {.column = SPECIAL, .slot = 10, .pattern = new MonochromePatterns::BeatStepPattern()},
+            {.column = SPECIAL, .slot = 11, .pattern = new MonochromePatterns::SingleGlitchPattern()},
+        });
+
+    int dmxStartChannel = 200;
+
+    auto monitorMap = map->resize(0.1)->translate(-0.3,0.2);
+    DMXAndMonitor(&hyp, input, size, &dmxCombine, dmxStartChannel, monitorMap, 0.04, incandescentLut8, "Special"); 
+
+    hyp.hub.setColumnName(SPECIAL, "Special");
 }
 
 void addPalette()
