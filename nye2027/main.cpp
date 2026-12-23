@@ -10,9 +10,11 @@
 #include "common/patterns/patterns-trigger.hpp"
 #include "clock-patterns.hpp"
 #include "freak-patterns.hpp"
+#include "patterns-ledster.hpp"
 #include "mapping/clock-map.hpp"
 #include "mapping/freak-map.hpp"
 #include "mapping/colander-map.hpp"
+#include "mapping/ledster-map.hpp"
 
 static const char LOGTAG[] = "nye2027";
 
@@ -32,7 +34,17 @@ enum Columns
     FREAK_TRIGGER = 10,
     FREAK_FLASH = 11,
 
-    DEBUG = 12
+    LEDSTER_FULL = 12,
+    LEDSTER_STER = 13,
+    LEDSTER_LETTER = 14,
+    LEDSTER_SWEEP = 15,
+    LEDSTER_SPARSE = 16,
+    LEDSTER_MASK = 17,
+    LEDSTER_TRIGGER = 18,
+    LEDSTER_FLASH = 19,
+    LEDSTER_MEMENTO = 20,
+
+    DEBUG = 21
 };
 
 LUT *GammaLut8 = new GammaLUT(2.5, 255);
@@ -44,6 +56,7 @@ void addBulbs();
 void addColander();
 void addFreak();
 void addSparks();
+void addLedster();
 
 Hyperion hyp;
 Combine dmxCombine;
@@ -59,6 +72,7 @@ int main()
     addColander();
     addFreak();
     addSparks();
+    addLedster();
 
     hyp.start();
 
@@ -177,7 +191,7 @@ void addBulbs()
     auto map = circleMap(size);
     int dmxStartChannel = 125;
 
-    auto monitorMap = map->resize(0.2)->translate(0,0.2);
+    auto monitorMap = map->resize(0.2)->translate(-0.3,0.2);
     DMXAndMonitor(&hyp, input, size, &dmxCombine, dmxStartChannel, monitorMap, 0.02, nullptr, "Bulbs"); 
 
     hyp.hub.setColumnName(BULBS, "Bulbs");
@@ -208,7 +222,7 @@ void addColander()
 
     int dmxStartChannel = 140;
 
-    auto monitorMap = map->resize(0.25)->translate(-0.75,0.2);
+    auto monitorMap = map->resize(0.25)->translate(-0.9,0.2);
     DMXAndMonitor(&hyp, input, size, &dmxCombine, dmxStartChannel, monitorMap, 0.02, incandescentLut8, "Colander"); 
 
     hyp.hub.setColumnName(COLANDER, "Colander");
@@ -350,14 +364,142 @@ void addSparks()
 
     auto map = gridMap(6, 4);
 
-    auto monitorMap = map->resize(0.2)->translate(0.75,0.2);
+    auto monitorMap = map->resize(0.2)->translate(0.3,0.2);
     distributeAndMonitor<Monochrome12>(&hyp,input,monitorMap,distribution,GammaLut12, 0.02);
 
     hyp.hub.setColumnName(SPARKS, "Sparks");
 }
 
-void addLedster(){
-    
+void addLedster()
+{
+    LUT *pixelLut = new ColorCorrectionLUT(2.27, 255, 255, 255, 230);
+    auto ledsterMap = ledsterMapData.getPtr();
+    auto pLedsterMap = ledsterMap->toPolar()->rotate(90);
+
+    NeoPixels::Timing timing = {
+        .bit0_high = 1000,
+        .bit0_low = 1000,
+        .bit1_high = 1000,
+        .bit1_low = 1000,
+        .reset = 2000000
+    };
+
+    Distribution distribution = {
+        {"hyperslave6.local", 9621, 271},
+        {"hyperslave6.local", 9622, 210},
+    };
+
+    auto input = new ControlHubInput<RGBA>(
+        ledsterMap->size(),
+        &hyp.hub,
+        {
+            {.column = LEDSTER_FULL, .slot = 0, .pattern = new LedPatterns::PalettePattern(0, "Primary")},
+            {.column = LEDSTER_FULL, .slot = 1, .pattern = new LedPatterns::PalettePattern(1, "Secondary")},
+            {.column = LEDSTER_FULL, .slot = 2, .pattern = new Mapped2dPatterns::HorizontalSaw(pLedsterMap)},
+            {.column = LEDSTER_FULL, .slot = 3, .pattern = new LedsterPatterns::RadialGradient(pLedsterMap)},
+            {.column = LEDSTER_FULL, .slot = 4, .pattern = new LedsterPatterns::LinearGradient(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 5, .pattern = new LedsterPatterns::PulseRing(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 6, .pattern = new LedsterPatterns::RotatingTriangle(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 7, .pattern = new LedsterPatterns::TriangleBurst(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 8, .pattern = new LedsterPatterns::ExpandingTriangle(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 9, .pattern = new LedsterPatterns::ExpandingTriangle2(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 10, .pattern = new LedsterPatterns::TrianglePulse(ledsterMap)},
+            {.column = LEDSTER_FULL, .slot = 11, .pattern = new LedsterPatterns::TriangleOutlineGrow(pLedsterMap)},
+            {.column = LEDSTER_FULL, .slot = 12, .pattern = new LedsterPatterns::LetterStrobeFlash()},
+            {.column = LEDSTER_FULL, .slot = 13, .pattern = new LedsterPatterns::CosmicJellyfish(pLedsterMap)},
+
+            {.column = LEDSTER_STER, .slot = 0, .pattern = new LedsterPatterns::RadarPattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 1, .pattern = new LedsterPatterns::PetalChasePattern()},
+            {.column = LEDSTER_STER, .slot = 2, .pattern = new LedsterPatterns::PetalGlitchPattern()},
+            {.column = LEDSTER_STER, .slot = 3, .pattern = new LedsterPatterns::ConcentricChaserPattern()},
+            {.column = LEDSTER_STER, .slot = 4, .pattern = new LedsterPatterns::HexBeatPattern()},
+            {.column = LEDSTER_STER, .slot = 5, .pattern = new LedsterPatterns::SnakePattern()},
+            {.column = LEDSTER_STER, .slot = 6, .pattern = new LedsterPatterns::RadialFadePattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 7, .pattern = new LedsterPatterns::RibbenClivePattern<Glow>(1000, 1, 0.025)},
+            {.column = LEDSTER_STER, .slot = 8, .pattern = new LedsterPatterns::AdidasPattern()},
+            {.column = LEDSTER_STER, .slot = 9, .pattern = new LedsterPatterns::ChevronsPattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 10, .pattern = new LedsterPatterns::SnowflakePattern()},
+            {.column = LEDSTER_STER, .slot = 11, .pattern = new LedsterPatterns::PetalRotatePattern()},
+            {.column = LEDSTER_STER, .slot = 12, .pattern = new LedsterPatterns::MandalaPattern()},
+            {.column = LEDSTER_STER, .slot = 13, .pattern = new LedsterPatterns::RadialGlitterFadePattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 14, .pattern = new LedsterPatterns::PixelGlitchPattern()},
+            {.column = LEDSTER_STER, .slot = 15, .pattern = new LedsterPatterns::SquareGlitchPattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 16, .pattern = new LedsterPatterns::ClivePattern<Glow>(10, 1000, 1, 1)},
+            {.column = LEDSTER_STER, .slot = 17, .pattern = new LedsterPatterns::KonamiFadePattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 18, .pattern = new LedsterPatterns::RadialRainbowPattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 19, .pattern = new LedsterPatterns::StrobePattern()},
+            {.column = LEDSTER_STER, .slot = 20, .pattern = new LedsterPatterns::FlashesPattern()},
+            {.column = LEDSTER_STER, .slot = 21, .pattern = new LedsterPatterns::RibbenFlashPattern()},
+            {.column = LEDSTER_STER, .slot = 22, .pattern = new LedsterPatterns::DoorPattern(ledsterMap)},
+            {.column = LEDSTER_STER, .slot = 23, .pattern = new LedsterPatterns::RadialFadePattern2(ledsterMap)},
+
+            {.column = LEDSTER_LETTER, .slot = 0, .pattern = new LedsterPatterns::RibbenFlashPattern()},
+            {.column = LEDSTER_LETTER, .slot = 1, .pattern = new LedsterPatterns::RibbenClivePattern<Glow>(1000, 1, 0.25)},
+            {.column = LEDSTER_LETTER, .slot = 2, .pattern = new LedsterPatterns::OnLetterChaseUpPattern(ledsterMap)},
+            {.column = LEDSTER_LETTER, .slot = 3, .pattern = new LedsterPatterns::OnLetterChaseCenterPattern(ledsterMap)},
+
+            {.column = LEDSTER_SWEEP, .slot = 0, .pattern = new Mapped2dPatterns::Lighthouse(pLedsterMap)},
+            {.column = LEDSTER_SWEEP, .slot = 1, .pattern = new Mapped2dPatterns::HorizontalSin(pLedsterMap)},
+            {.column = LEDSTER_SWEEP, .slot = 2, .pattern = new Mapped2dPatterns::RadialFadePattern(pLedsterMap)},
+            {.column = LEDSTER_SWEEP, .slot = 3, .pattern = new Mapped2dPatterns::RadialGlitterFadePattern(pLedsterMap)},
+            {.column = LEDSTER_SWEEP, .slot = 4, .pattern = new Mapped2dPatterns::RadialSaw(pLedsterMap)},
+
+            {.column = LEDSTER_SPARSE, .slot = 0, .pattern = new LedPatterns::GlowPulsePattern()},
+            {.column = LEDSTER_SPARSE, .slot = 1, .pattern = new Mapped2dPatterns::GrowingCirclesPattern(ledsterMap)},
+            {.column = LEDSTER_SPARSE, .slot = 2, .pattern = new Mapped2dPatterns::LineLaunch(ledsterMap)},
+            {.column = LEDSTER_SPARSE, .slot = 3, .pattern = new Mapped2dPatterns::DotBeatPattern(pLedsterMap)},
+            {.column = LEDSTER_SPARSE, .slot = 4, .pattern = new LedsterPatterns::SinChase()},
+            {.column = LEDSTER_SPARSE, .slot = 5, .pattern = new LedsterPatterns::SawChasePattern()},
+
+            {.column = LEDSTER_MEMENTO, .slot = 0, .pattern = new LedsterPatterns::MementoSnakePattern()},
+            {.column = LEDSTER_MEMENTO, .slot = 1, .pattern = new LedsterPatterns::XY(ledsterMap)},
+            {.column = LEDSTER_MEMENTO, .slot = 2, .pattern = new LedsterPatterns::MementoPetalRotatePattern()},
+            {.column = LEDSTER_MEMENTO, .slot = 3, .pattern = new LedsterPatterns::Lighthouse(pLedsterMap)},
+            {.column = LEDSTER_MEMENTO, .slot = 4, .pattern = new LedsterPatterns::SnowflakePatternLedster()},
+            {.column = LEDSTER_MEMENTO, .slot = 5, .pattern = new LedsterPatterns::PetalChase(pLedsterMap)},
+            {.column = LEDSTER_MEMENTO, .slot = 6, .pattern = new LedsterPatterns::MementoRibbenClivePattern<Glow>()},
+            {.column = LEDSTER_MEMENTO, .slot = 7, .pattern = new LedsterPatterns::SegmentChasePattern()},
+            {.column = LEDSTER_MEMENTO, .slot = 8, .pattern = new LedsterPatterns::GrowingCirclesPattern(ledsterMap)},
+            {.column = LEDSTER_MEMENTO, .slot = 9, .pattern = new LedsterPatterns::GlowPulsePattern()},
+            {.column = LEDSTER_MEMENTO, .slot = 10, .pattern = new LedsterPatterns::SpiralPattern(pLedsterMap)},
+
+            {.column = LEDSTER_TRIGGER, .slot = 0, .pattern = new TriggerPatterns::FadingNoisePattern()},
+            {.column = LEDSTER_TRIGGER, .slot = 1, .pattern = new TriggerPatterns::PulsePattern()},
+            {.column = LEDSTER_TRIGGER, .slot = 2, .pattern = new TriggerPatterns::SlowPulsePattern()},
+            {.column = LEDSTER_TRIGGER, .slot = 3, .pattern = new TriggerPatterns::GrowingCirclePattern(pLedsterMap)},
+            {.column = LEDSTER_TRIGGER, .slot = 4, .pattern = new TriggerPatterns::LineLaunch(ledsterMap)},
+
+            {.column = LEDSTER_FLASH, .slot = 0, .pattern = new LedPatterns::FlashesPattern()},
+            {.column = LEDSTER_FLASH, .slot = 1, .pattern = new LedPatterns::StrobePattern()},
+            {.column = LEDSTER_FLASH, .slot = 2, .pattern = new LedPatterns::StrobeHighlightPattern()},
+            {.column = LEDSTER_FLASH, .slot = 3, .pattern = new LedPatterns::PixelGlitchPattern()},
+            {.column = LEDSTER_FLASH, .slot = 4, .pattern = new LedPatterns::SegmentGlitchPattern()},
+            {.column = LEDSTER_FLASH, .slot = 5, .pattern = new LedPatterns::FadeFromRandom()},
+
+            {.column = DEBUG, .slot = 0, .pattern = new TestPatterns::DistributionPattern(distribution)},
+            {.column = DEBUG, .slot = 1, .pattern = new TestPatterns::OneColor(RGB(255, 0, 0), "Red")},
+            {.column = DEBUG, .slot = 2, .pattern = new TestPatterns::OneColor(RGB(0, 255, 0), "Green")},
+            {.column = DEBUG, .slot = 3, .pattern = new TestPatterns::OneColor(RGB(0, 0, 255), "Blue")},
+            {.column = DEBUG, .slot = 4, .pattern = new TestPatterns::OneColor(RGB(255, 255, 255), "White")},
+            {.column = DEBUG, .slot = 5, .pattern = new TestPatterns::OneColor(RGB(127, 127, 127), "White 50%")},
+            {.column = DEBUG, .slot = 6, .pattern = new TestPatterns::Palette(10, 1)},
+            {.column = DEBUG, .slot = 7, .pattern = new TestPatterns::Gamma(50)},
+        });
+
+    auto monitorMap = ledsterMap->resize(0.3)->translate(0.9, 0.2);
+    distributeAndMonitor<RGB, RGBA>(&hyp, input, monitorMap, distribution, pixelLut, 0.01, timing);
+
+    hyp.hub.setColumnName(LEDSTER_FULL, "Ledster Full");
+    hyp.hub.setColumnName(LEDSTER_STER, "Ledster Ster");
+    hyp.hub.setColumnName(LEDSTER_LETTER, "Ledster Petal");
+    hyp.hub.setColumnName(LEDSTER_SWEEP, "Ledster Sweep");
+    hyp.hub.setColumnName(LEDSTER_SPARSE, "Ledster Sparse");
+    hyp.hub.setColumnName(LEDSTER_MASK, "Ledster Mask");
+    hyp.hub.setColumnName(LEDSTER_TRIGGER, "Ledster Trigger");
+    hyp.hub.setColumnName(LEDSTER_FLASH, "Ledster Flash");
+    hyp.hub.setColumnName(LEDSTER_MEMENTO, "Ledster Memento");
+    hyp.hub.setFlashColumn(LEDSTER_TRIGGER);
+    hyp.hub.setFlashColumn(LEDSTER_FLASH);
 }
 
 void addPalette()
