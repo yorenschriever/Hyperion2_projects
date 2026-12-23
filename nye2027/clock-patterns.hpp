@@ -8,6 +8,9 @@
 #include <math.h>
 #include <vector>
 
+namespace ClockPatterns
+{
+
 //function to convert 6 digits to its 7 segment representation, including separators between digit 1-2 and digit 4-5
 std::array<bool, 53> intToSegments(std::array<int, 6> digits, bool separator = true){
     std::array<bool, 53> segment = {false};
@@ -566,3 +569,4 @@ public:
         }
     }
 };
+} // namespace ClockPatterns    

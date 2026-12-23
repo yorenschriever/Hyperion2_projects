@@ -11,7 +11,7 @@ void addDigit(PixelMap &map, float x, float size=0.09)
     map.push_back({x, 0});
 }
 
-PixelMap createMap()
+PixelMap createClockMap()
 {
     float spacing=0.18;
     PixelMap map;

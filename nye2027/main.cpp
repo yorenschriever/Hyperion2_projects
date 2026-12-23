@@ -1,79 +1,64 @@
 #include "hyperion.hpp"
 #include "common/distributeAndMonitor.hpp"
-#include "map.hpp"
-#include "patterns.hpp"
+#include "common/dmxAndMonitor.hpp"
 #include "common/patterns/patterns-monochrome.hpp"
 #include "common/patterns/patterns-mapped-2d-monochrome.hpp"
+#include "common/patterns/patterns-led.hpp"
+#include "common/patterns/patterns-test.hpp"
+#include "common/patterns/patterns-mask.hpp"
+#include "common/patterns/patterns-mapped-2d.hpp"
+#include "common/patterns/patterns-trigger.hpp"
+#include "clock-patterns.hpp"
+#include "freak-patterns.hpp"
+#include "mapping/clock-map.hpp"
+#include "mapping/freak-map.hpp"
+#include "mapping/colander-map.hpp"
 
-// enum Column
-// {
-//     PALETTE = 0,
-//     FULL = 1,
-//     LETTER = 2,
-//     SWEEP = 3,
-//     SPARSE = 4,
-//     MASK = 5,
-//     TRIGGER = 6,
-//     FLASH = 7,
+static const char LOGTAG[] = "nye2027";
 
-//     DEBUG = 8
-// };
-
-Hyperion hyp;
-
-PixelMapPtr clockMap = createMap().getPtr();
-auto clockMapp = clockMap->rotate(90)->toPolar();
-
-Distribution distribution =
+enum Columns
 {
-    {"hyperslave7.local", 9621, 60},
+    PALETTE = 0,
+    CLOCK = 1,
+    LEDPAR = 2,
+    BULBS = 3,
+    COLANDER = 4,
+    SPARKS = 5,
+
+    FREAK_FULL = 6,
+    FREAK_LETTER =7,
+    FREAK_SWEEP = 8,
+    FREAK_SPARSE = 9,
+    FREAK_TRIGGER = 10,
+    FREAK_FLASH = 11,
+
+    DEBUG = 12
 };
 
+LUT *GammaLut8 = new GammaLUT(2.5, 255);
 
+void addPalette();
+void addClock();
+void addLedPar();
+void addBulbs();
+void addColander();
+void addFreak();
+void addSparks();
+
+Hyperion hyp;
+Combine dmxCombine;
 
 int main()
 {
-    int nleds = clockMap->size();
+    hyp.createChain(&dmxCombine,new UDPOutput("hyperslave7.local",9619)); //or 21? make hypernode
 
-    auto input = new ControlHubInput<Monochrome>(
-        nleds,
-        &hyp.hub,
-        {
-            {.column = 0, .slot = 0, .pattern = new Test()},
-            {.column = 0, .slot = 1, .pattern = new CurrentTime()},
-            {.column = 0, .slot = 2, .pattern = new CountDown()},
-
-            {.column = 0, .slot = 3, .pattern = new StaticDisplay("Yoren ")},
-            {.column = 0, .slot = 4, .pattern = new StaticDisplay("Hi2027")},
-
-            {.column = 1, .slot = 0, .pattern = new MonochromePatterns::SinPattern()},
-            {.column = 1, .slot = 1, .pattern = new MonochromePatterns::GlowPattern()},
-            {.column = 1, .slot = 2, .pattern = new MonochromePatterns::FastStrobePattern()},
-            {.column = 1, .slot = 3, .pattern = new MonochromePatterns::SlowStrobePattern()},
-            {.column = 1, .slot = 4, .pattern = new MonochromePatterns::BlinderPattern()},
-            {.column = 1, .slot = 5, .pattern = new MonochromePatterns::BeatAllFadePattern()},
-            {.column = 1, .slot = 6, .pattern = new MonochromePatterns::BeatShakePattern()},
-            {.column = 1, .slot = 7, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
-            {.column = 1, .slot = 8, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
-            {.column = 1, .slot = 9, .pattern = new MonochromePatterns::GlitchPattern()},
-            {.column = 1, .slot = 10, .pattern = new MonochromePatterns::SingleGlitchPattern()},
-
-            {.column = 2, .slot = 0, .pattern = new Mapped2dMonochromePatterns::Lighthouse(clockMapp)},
-            {.column = 2, .slot = 1, .pattern = new Mapped2dMonochromePatterns::GrowingCirclesPattern(clockMap)},
-            {.column = 2, .slot = 2, .pattern = new Mapped2dMonochromePatterns::LineLaunch(clockMap)},
-            {.column = 2, .slot = 3, .pattern = new Mapped2dMonochromePatterns::DotBeatPattern(clockMapp)},
-            {.column = 2, .slot = 4, .pattern = new Mapped2dMonochromePatterns::HorizontalSin(clockMapp)},
-            {.column = 2, .slot = 5, .pattern = new Mapped2dMonochromePatterns::HorizontalSaw(clockMapp)},
-            {.column = 2, .slot = 6, .pattern = new Mapped2dMonochromePatterns::RadialSaw(clockMapp)},
-            {.column = 2, .slot = 7, .pattern = new Mapped2dMonochromePatterns::GrowShrink(clockMapp)},
-            {.column = 2, .slot = 8, .pattern = new Mapped2dMonochromePatterns::RadialFadePattern(clockMapp)},
-            {.column = 2, .slot = 9, .pattern = new Mapped2dMonochromePatterns::AngularFadePattern(clockMapp)},
-
-        });
-
-    Log::info("CLOCK","Starting distribution and monitor. map size: %d", clockMap->size());
-
-    distributeAndMonitor<Monochrome, Monochrome>(&hyp,input,clockMap,distribution,nullptr,0.04);
+    addPalette();
+    addClock();
+    addLedPar();
+    addBulbs();
+    addColander();
+    addFreak();
+    addSparks();
 
     hyp.start();
 
@@ -83,3 +68,347 @@ int main()
         Thread::sleep(1000);
 }
 
+void addClock()
+{
+    PixelMapPtr clockMap = createClockMap().getPtr();
+    auto clockMapp = clockMap->rotate(90)->toPolar();
+
+    int nleds = clockMap->size();
+    auto input = new ControlHubInput<Monochrome>(
+        nleds,
+        &hyp.hub,
+        {
+            // {.column = 0, .slot = 0, .pattern = new ClockPatterns::Test()},
+            {.column = CLOCK, .slot = 0, .pattern = new ClockPatterns::CurrentTime()},
+            {.column = CLOCK, .slot = 1, .pattern = new ClockPatterns::CountDown()},
+
+            {.column = CLOCK, .slot = 2, .pattern = new ClockPatterns::StaticDisplay("Yoren ")},
+            {.column = CLOCK, .slot = 3, .pattern = new ClockPatterns::StaticDisplay("Hi2027")},
+
+            {.column = CLOCK, .slot = 4, .pattern = new MonochromePatterns::SinPattern()},
+            {.column = CLOCK, .slot = 5, .pattern = new MonochromePatterns::GlowPattern()},
+            {.column = CLOCK, .slot = 6, .pattern = new MonochromePatterns::FastStrobePattern()},
+            {.column = CLOCK, .slot = 7, .pattern = new MonochromePatterns::SlowStrobePattern()},
+            {.column = CLOCK, .slot = 8, .pattern = new MonochromePatterns::BlinderPattern()},
+            {.column = CLOCK, .slot = 9, .pattern = new MonochromePatterns::BeatAllFadePattern()},
+            {.column = CLOCK, .slot = 10, .pattern = new MonochromePatterns::BeatShakePattern()},
+            {.column = CLOCK, .slot = 11, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
+            {.column = CLOCK, .slot = 12, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
+            {.column = CLOCK, .slot = 13, .pattern = new MonochromePatterns::GlitchPattern()},
+            {.column = CLOCK, .slot = 14, .pattern = new MonochromePatterns::SingleGlitchPattern()},
+
+            {.column = CLOCK, .slot = 15, .pattern = new Mapped2dMonochromePatterns::Lighthouse(clockMapp)},
+            {.column = CLOCK, .slot = 16, .pattern = new Mapped2dMonochromePatterns::GrowingCirclesPattern(clockMap)},
+            {.column = CLOCK, .slot = 17, .pattern = new Mapped2dMonochromePatterns::LineLaunch(clockMap)},
+            {.column = CLOCK, .slot = 18, .pattern = new Mapped2dMonochromePatterns::DotBeatPattern(clockMapp)},
+            {.column = CLOCK, .slot = 19, .pattern = new Mapped2dMonochromePatterns::HorizontalSin(clockMapp)},
+            {.column = CLOCK, .slot = 20, .pattern = new Mapped2dMonochromePatterns::HorizontalSaw(clockMapp)},
+            {.column = CLOCK, .slot = 21, .pattern = new Mapped2dMonochromePatterns::RadialSaw(clockMapp)},
+            {.column = CLOCK, .slot = 22, .pattern = new Mapped2dMonochromePatterns::GrowShrink(clockMapp)},
+            {.column = CLOCK, .slot = 23, .pattern = new Mapped2dMonochromePatterns::RadialFadePattern(clockMapp)},
+            {.column = CLOCK, .slot = 24, .pattern = new Mapped2dMonochromePatterns::AngularFadePattern(clockMapp)},
+
+        });
+
+    // distributeAndMonitor<Monochrome, Monochrome>(&hyp,input,clockMap,distribution,nullptr,0.04);
+
+    int dmxStartChannel = 1;
+    auto monitorMap = clockMap->translate(0,-0.7);
+    DMXAndMonitor<Monochrome, Monochrome>(&hyp,input,nleds, &dmxCombine,  dmxStartChannel, monitorMap, 0.03, GammaLut8, "Clock segment");
+
+    hyp.hub.setColumnName(CLOCK, "Clock");
+}
+
+void addLedPar()
+{
+    typedef RGBWAmberUVDim DMXCOLOR;
+    int desaturate = 50;
+    int maxDim = 100;
+    LUT *LedParLut = new ColorCorrectionLUT<sizeof(DMXCOLOR)>(1, 255, 255, 255, 255, desaturate, 255, 255, maxDim); //RGBWA, desaturate the whites
+
+    int size = 8;
+    auto input = new ControlHubInput<RGBA>(
+        size,
+        &hyp.hub,
+        {
+            {.column = Columns::LEDPAR, .slot = 0, .pattern = new LedPatterns::PalettePattern(0, "Primary")},
+            {.column = Columns::LEDPAR, .slot = 1, .pattern = new LedPatterns::PalettePattern(1, "Secondary")},
+            {.column = Columns::LEDPAR, .slot = 2, .pattern = new LedPatterns::DuoTonePattern()},
+            {.column = Columns::LEDPAR, .slot = 3, .pattern = new LedPatterns::DuoTonePattern(2)},
+            {.column = Columns::LEDPAR, .slot = 4, .pattern = new LedPatterns::SinChasePattern()},
+            {.column = Columns::LEDPAR, .slot = 5, .pattern = new LedPatterns::StrobePattern()},
+            {.column = Columns::LEDPAR, .slot = 6, .pattern = new LedPatterns::StrobeHighlightPattern()},
+            {.column = Columns::LEDPAR, .slot = 7, .pattern = new LedPatterns::FlashesPattern()},
+
+            {.column = Columns::LEDPAR, .slot = 8, .pattern = new MaskPatterns::SinChaseMaskPattern(), .noMasterDim=true},
+            {.column = Columns::LEDPAR, .slot = 9, .pattern = new MaskPatterns::GlowPulseMaskPattern(), .noMasterDim=true},
+        });
+
+    auto map = gridMap(size, 1, 0.2, 0.5, 0, 0.7);
+
+    int dmxStartChannel = 61;
+
+    DMXAndMonitor<DMXCOLOR, RGBA>(&hyp,input,size, &dmxCombine,  dmxStartChannel, map, 0.04, LedParLut, "LED Par");
+    
+    hyp.hub.setColumnName(LEDPAR, "LED Par");
+}
+
+void addBulbs()
+{
+    int size = 8;
+    auto input = new ControlHubInput<Monochrome>(
+        size,
+        &hyp.hub,
+        {
+            {.column = Columns::BULBS, .slot = 0, .pattern = new MonochromePatterns::OnPattern()},
+            {.column = Columns::BULBS, .slot = 1, .pattern = new MonochromePatterns::GlowPattern()},
+            {.column = Columns::BULBS, .slot = 2, .pattern = new MonochromePatterns::SinPattern()},
+            {.column = Columns::BULBS, .slot = 3, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
+            {.column = Columns::BULBS, .slot = 4, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
+            {.column = Columns::BULBS, .slot = 5, .pattern = new MonochromePatterns::SlowStrobePattern()},
+            {.column = Columns::BULBS, .slot = 6, .pattern = new MonochromePatterns::BlinderPattern()},
+            {.column = Columns::BULBS, .slot = 7, .pattern = new MonochromePatterns::BeatAllFadePattern()},
+            {.column = Columns::BULBS, .slot = 8, .pattern = new MonochromePatterns::BeatShakePattern()},
+            {.column = Columns::BULBS, .slot = 9, .pattern = new MonochromePatterns::GlitchPattern()},
+            {.column = Columns::BULBS, .slot = 10, .pattern = new MonochromePatterns::BeatStepPattern()},
+            {.column = Columns::BULBS, .slot = 11, .pattern = new MonochromePatterns::SingleGlitchPattern()},
+        });
+
+    auto map = circleMap(size);
+    int dmxStartChannel = 125;
+
+    auto monitorMap = map->resize(0.2)->translate(0,0.2);
+    DMXAndMonitor(&hyp, input, size, &dmxCombine, dmxStartChannel, monitorMap, 0.02, nullptr, "Bulbs"); 
+
+    hyp.hub.setColumnName(BULBS, "Bulbs");
+}
+
+void addColander()
+{
+    auto incandescentLut8 = new IncandescentLUT(2.5, 255, 24);
+    auto map = createColanderTriangle();
+    int size = map->size();
+    auto input = new ControlHubInput<Monochrome>(
+        size,
+        &hyp.hub,
+        {
+            {.column = COLANDER, .slot = 0, .pattern = new MonochromePatterns::OnPattern()},
+            {.column = COLANDER, .slot = 1, .pattern = new MonochromePatterns::GlowPattern()},
+            {.column = COLANDER, .slot = 2, .pattern = new MonochromePatterns::SinPattern()},
+            {.column = COLANDER, .slot = 3, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
+            {.column = COLANDER, .slot = 4, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
+            {.column = COLANDER, .slot = 5, .pattern = new MonochromePatterns::SlowStrobePattern()},
+            {.column = COLANDER, .slot = 6, .pattern = new MonochromePatterns::BlinderPattern()},
+            {.column = COLANDER, .slot = 7, .pattern = new MonochromePatterns::BeatAllFadePattern()},
+            {.column = COLANDER, .slot = 8, .pattern = new MonochromePatterns::BeatShakePattern()},
+            {.column = COLANDER, .slot = 9, .pattern = new MonochromePatterns::GlitchPattern()},
+            {.column = COLANDER, .slot = 10, .pattern = new MonochromePatterns::BeatStepPattern()},
+            {.column = COLANDER, .slot = 11, .pattern = new MonochromePatterns::SingleGlitchPattern()},
+        });
+
+    int dmxStartChannel = 140;
+
+    auto monitorMap = map->resize(0.25)->translate(-0.75,0.2);
+    DMXAndMonitor(&hyp, input, size, &dmxCombine, dmxStartChannel, monitorMap, 0.02, incandescentLut8, "Colander"); 
+
+    hyp.hub.setColumnName(COLANDER, "Colander");
+}
+
+void addFreak()
+{
+    LUT *pixelLut = new ColorCorrectionLUT(2.27, 255, 255, 255, 230);
+
+    PixelMapPtr freakMap = freakMapData.getPtr();
+    PixelMapPtr freakMapBig = freakMap->resize(1.2);
+    PixelMapPtr nFreakMap = freakMap->normalize();
+    PixelMap::PolarPtr pFreakMap = freakMapBig->toPolar()->rotate(90);
+
+    NeoPixels::Timing timing = {
+        .bit0_high = 1000,
+        .bit0_low = 1000,
+        .bit1_high = 1000,
+        .bit1_low = 1000,
+        .reset = 2000000
+    };
+
+    int nleds = freakMap->size();
+
+    std::vector<Slave> distribution =
+    {
+        {"hyperslave5.local", 9621, 100},
+        {"hyperslave5.local", 9622, 150},
+    };
+
+    auto input = new ControlHubInput<RGBA>(
+        nleds,
+        &hyp.hub,
+        {
+            {.column = FREAK_FULL, .slot = 0, .pattern = new LedPatterns::PalettePattern(0, "Primary")},
+            {.column = FREAK_FULL, .slot = 1, .pattern = new LedPatterns::PalettePattern(1, "Secondary")},
+            {.column = FREAK_FULL, .slot = 2, .pattern = new Mapped2dPatterns::HorizontalSaw(pFreakMap)},
+            {.column = FREAK_FULL, .slot = 3, .pattern = new FreakPatterns::RadialGradient(pFreakMap)},
+            {.column = FREAK_FULL, .slot = 4, .pattern = new FreakPatterns::LinearGradient(freakMap)},
+            {.column = FREAK_FULL, .slot = 5, .pattern = new FreakPatterns::PulseRing(freakMap)},
+            {.column = FREAK_FULL, .slot = 6, .pattern = new FreakPatterns::RotatingTriangle(freakMap)},
+            {.column = FREAK_FULL, .slot = 7, .pattern = new FreakPatterns::TriangleBurst(freakMap)},
+            {.column = FREAK_FULL, .slot = 8, .pattern = new FreakPatterns::ExpandingTriangle(freakMap)},
+            {.column = FREAK_FULL, .slot = 9, .pattern = new FreakPatterns::ExpandingTriangle2(freakMap)},
+            {.column = FREAK_FULL, .slot = 10, .pattern = new FreakPatterns::TrianglePulse(freakMap)},
+            {.column = FREAK_FULL, .slot = 11, .pattern = new FreakPatterns::TriangleOutlineGrow(pFreakMap)},
+            {.column = FREAK_FULL, .slot = 12, .pattern = new FreakPatterns::LetterStrobeFlash()},
+            {.column = FREAK_FULL, .slot = 13, .pattern = new FreakPatterns::CosmicJellyfish(pFreakMap)},
+
+            {.column = FREAK_LETTER, .slot = 0, .pattern = new LedPatterns::RibbenFlashPattern(50)},
+            {.column = FREAK_LETTER, .slot = 1, .pattern = new LedPatterns::RibbenClivePattern<Glow>(1000, 1, 0.25, 50)},
+            {.column = FREAK_LETTER, .slot = 2, .pattern = new FreakPatterns::OnLetterChaseUpPattern(freakMap)},
+            {.column = FREAK_LETTER, .slot = 3, .pattern = new FreakPatterns::OnLetterChaseCenterPattern(freakMap)},
+
+            {.column = FREAK_SWEEP, .slot = 0, .pattern = new Mapped2dPatterns::Lighthouse(pFreakMap)},
+            {.column = FREAK_SWEEP, .slot = 1, .pattern = new Mapped2dPatterns::HorizontalSin(pFreakMap)},
+            {.column = FREAK_SWEEP, .slot = 2, .pattern = new Mapped2dPatterns::RadialFadePattern(pFreakMap)},
+            {.column = FREAK_SWEEP, .slot = 3, .pattern = new Mapped2dPatterns::RadialGlitterFadePattern(pFreakMap)},
+            {.column = FREAK_SWEEP, .slot = 4, .pattern = new Mapped2dPatterns::RadialSaw(pFreakMap)},
+
+            {.column = FREAK_SPARSE, .slot = 0, .pattern = new LedPatterns::GlowPulsePattern()},
+            {.column = FREAK_SPARSE, .slot = 1, .pattern = new Mapped2dPatterns::GrowingCirclesPattern(freakMap)},
+            {.column = FREAK_SPARSE, .slot = 2, .pattern = new Mapped2dPatterns::LineLaunch(freakMap)},
+            {.column = FREAK_SPARSE, .slot = 3, .pattern = new Mapped2dPatterns::DotBeatPattern(pFreakMap)},
+            {.column = FREAK_SPARSE, .slot = 4, .pattern = new FreakPatterns::SinChase()},
+            {.column = FREAK_SPARSE, .slot = 5, .pattern = new FreakPatterns::SawChasePattern()},
+
+            {.column = FREAK_TRIGGER, .slot = 0, .pattern = new TriggerPatterns::FadingNoisePattern()},
+            {.column = FREAK_TRIGGER, .slot = 1, .pattern = new TriggerPatterns::PulsePattern()},
+            {.column = FREAK_TRIGGER, .slot = 2, .pattern = new TriggerPatterns::SlowPulsePattern()},
+            {.column = FREAK_TRIGGER, .slot = 3, .pattern = new TriggerPatterns::GrowingCirclePattern(pFreakMap)},
+            {.column = FREAK_TRIGGER, .slot = 4, .pattern = new TriggerPatterns::LineLaunch(nFreakMap)},
+
+            {.column = FREAK_FLASH, .slot = 0, .pattern = new LedPatterns::FlashesPattern()},
+            {.column = FREAK_FLASH, .slot = 1, .pattern = new LedPatterns::StrobePattern()},
+            {.column = FREAK_FLASH, .slot = 2, .pattern = new LedPatterns::StrobeHighlightPattern()},
+            {.column = FREAK_FLASH, .slot = 3, .pattern = new LedPatterns::PixelGlitchPattern()},
+            {.column = FREAK_FLASH, .slot = 4, .pattern = new LedPatterns::SegmentGlitchPattern()},
+            {.column = FREAK_FLASH, .slot = 5, .pattern = new LedPatterns::FadeFromRandom()},
+
+            {.column = DEBUG, .slot = 0, .pattern = new TestPatterns::DistributionPattern(distribution)},
+            {.column = DEBUG, .slot = 1, .pattern = new TestPatterns::OneColor(RGB(255, 0, 0), "Red")},
+            {.column = DEBUG, .slot = 2, .pattern = new TestPatterns::OneColor(RGB(0, 255, 0), "Green")},
+            {.column = DEBUG, .slot = 3, .pattern = new TestPatterns::OneColor(RGB(0, 0, 255), "Blue")},
+            {.column = DEBUG, .slot = 4, .pattern = new TestPatterns::OneColor(RGB(255, 255, 255), "White")},
+            {.column = DEBUG, .slot = 5, .pattern = new TestPatterns::OneColor(RGB(127, 127, 127), "White 50%")},
+            {.column = DEBUG, .slot = 6, .pattern = new TestPatterns::Palette(10, 1)},
+            {.column = DEBUG, .slot = 7, .pattern = new TestPatterns::Gamma(50)},
+        });
+
+    auto monitorMap = freakMap->translate(0,-0.2);
+    distributeAndMonitor<RGB, RGBA>(&hyp,input,monitorMap,distribution,pixelLut,0.01,timing);
+
+    hyp.hub.setColumnName(FREAK_FULL, "Freak Full");
+    hyp.hub.setColumnName(FREAK_LETTER, "Freak Letter");
+    hyp.hub.setColumnName(FREAK_SWEEP, "Freak Sweep");
+    hyp.hub.setColumnName(FREAK_SPARSE, "Freak Sparse");
+    // hyp.hub.setColumnName(FREAK_MASK, "Freak Mask");
+    hyp.hub.setColumnName(FREAK_TRIGGER, "Freak Trigger");
+    hyp.hub.setColumnName(FREAK_FLASH, "Freak Flash");
+
+    hyp.hub.setFlashColumn(FREAK_FLASH);
+    hyp.hub.setFlashColumn(FREAK_TRIGGER);
+
+}
+
+void addSparks()
+{
+    LUT *GammaLut12 = new GammaLUT(2.5, 4096);
+    int size = 24;
+
+    Distribution distribution = {
+        {"hyperslave7.local",9620,12},
+        {"hyperslave4.local",9620,12},
+    };
+
+    auto input = new ControlHubInput<Monochrome>(
+        size,
+        &hyp.hub,
+        {
+            // {.column = Columns::SPARKS, .slot = 0, .pattern = new MonochromePatterns::OnPattern()},
+            // {.column = Columns::SPARKS, .slot = 1, .pattern = new MonochromePatterns::GlowPattern()},
+            // {.column = Columns::SPARKS, .slot = 2, .pattern = new MonochromePatterns::SinPattern()},
+            // {.column = Columns::SPARKS, .slot = 6, .pattern = new MonochromePatterns::BlinderPattern()},
+            // {.column = Columns::SPARKS, .slot = 7, .pattern = new MonochromePatterns::BeatAllFadePattern()},
+
+            {.column = SPARKS, .slot = 0, .pattern = new MonochromePatterns::BeatStepPattern()},
+            {.column = SPARKS, .slot = 1, .pattern = new MonochromePatterns::BeatSingleFadePattern()},
+            {.column = SPARKS, .slot = 2, .pattern = new MonochromePatterns::BeatMultiFadePattern()},
+            {.column = SPARKS, .slot = 3, .pattern = new MonochromePatterns::BeatShakePattern()},
+            {.column = SPARKS, .slot = 4, .pattern = new MonochromePatterns::SlowStrobePattern()},
+            {.column = SPARKS, .slot = 5, .pattern = new MonochromePatterns::FastStrobePattern2()}, //frames
+            {.column = SPARKS, .slot = 6, .pattern = new MonochromePatterns::GlitchPattern()},
+            {.column = SPARKS, .slot = 7, .pattern = new MonochromePatterns::SingleGlitchPattern()},
+            {.column = SPARKS, .slot = 8, .pattern = new MonochromePatterns::FastStrobePattern()}, //millis
+            
+            
+        });
+
+    auto map = gridMap(6, 4);
+
+    auto monitorMap = map->resize(0.2)->translate(0.75,0.2);
+    distributeAndMonitor<Monochrome12>(&hyp,input,monitorMap,distribution,GammaLut12, 0.02);
+
+    hyp.hub.setColumnName(SPARKS, "Sparks");
+}
+
+void addLedster(){
+    
+}
+
+void addPalette()
+{
+    auto paletteColumn = new PaletteColumn(
+        &hyp.hub,
+        PALETTE,
+        0,
+        {
+            &aurelion,
+            &plasmaRewind,
+            &rejected_hypothesis,
+            &volatile_reactions,
+
+            &metamorphosis,
+            &neon_fracture,
+            &electroflux,
+            &vhsTracking,
+            &plasmaRewind,
+            &pinkSunset,
+            &heatmap2,
+            &redSalvation,
+
+            &mad_science,
+            &chromatic_frost,
+            &bioluminescent_grove,
+            &electro_pulse,
+            &volatile_synthesis,
+            &crimson_reverie,
+            &ionosphere,
+
+            &cancan,
+            
+            &scarletPromise,
+            &midnightChrome,
+            &laserGrid,
+            &turboNoir,
+            &velvetThorn,
+
+            
+            &heatmap,
+            &campfire,
+            &retro,
+            &tunnel,
+
+
+        });
+    hyp.hub.subscribe(paletteColumn);
+
+    hyp.hub.buttonPressed(PALETTE, 0);
+    hyp.hub.setForcedSelection(PALETTE);
+    hyp.hub.setFlashColumn(PALETTE, false, true);
+    hyp.hub.setColumnName(PALETTE, "Palette");
+}
