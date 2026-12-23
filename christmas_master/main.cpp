@@ -113,6 +113,8 @@ int main()
       
       {.column = 7, .slot = 0, .pattern = new ChristmasPatterns::TextTicker(mapFront, "MERRY CHRISTMAS")},
       {.column = 7, .slot = 1, .pattern = new ChristmasPatterns::TextTicker(mapFront, "NATASJA")},
+      {.column = 7, .slot = 2, .pattern = new ChristmasPatterns::TextTicker(mapFront, "FRIKANDEL SPECIAAL")},
+      {.column = 7, .slot = 3, .pattern = new ChristmasPatterns::TextTicker(mapFront, "NAUTILUS")},
     };
   
   auto input = new ControlHubInput<RGBA>(map->size(), &hyp.hub, patterns);

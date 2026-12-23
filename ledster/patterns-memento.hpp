@@ -1,9 +1,8 @@
 #pragma once
-#include "generation/patterns/pattern.hpp"
 #include <vector>
-#include <math.h>
-#include "ledsterShapes.hpp"
+#include "generation/patterns/pattern.hpp"
 #include "common/patterns/pattern-helpers.hpp"
+#include "ledsterShapes.hpp"
 
 namespace Patterns
 {

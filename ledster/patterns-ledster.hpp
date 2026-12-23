@@ -1,7 +1,6 @@
 #pragma once
 #include "generation/patterns/pattern.hpp"
 #include <vector>
-#include <math.h>
 
 namespace Ledster
 {

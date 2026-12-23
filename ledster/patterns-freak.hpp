@@ -1,3 +1,4 @@
+#pragma once
 #include "generation/patterns/pattern.hpp"
 
 class SinChase : public Pattern<RGBA>
