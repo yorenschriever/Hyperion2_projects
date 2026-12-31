@@ -128,6 +128,7 @@ void addClock()
             {.column = CLOCK, .slot = 20, .pattern = new ClockPatterns::StaticDisplay("Joris ")},
             // {.column = CLOCK, .slot = 24, .pattern = new Mapped2dMonochromePatterns::AngularFadePattern(clockMapp)},
 
+            {.column = DEBUG, .slot = 8, .pattern = new ClockPatterns::CountingTest()},
         });
 
     // distributeAndMonitor<Monochrome, Monochrome>(&hyp,input,clockMap,distribution,nullptr,0.04);

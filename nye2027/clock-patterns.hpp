@@ -569,4 +569,37 @@ public:
         }
     }
 };
+
+class CountingTest : public Pattern<Monochrome>
+{
+    static constexpr uint32_t UPDATE_INTERVAL = 500; // 500ms per digit
+
+public:
+    CountingTest()
+    {
+        this->name = "Counting test";
+    }
+
+    inline void Calculate(Monochrome *pixels, int width, bool active, Params *params) override
+    {
+        if (!active)
+            return;
+
+        auto currentTime = Utils::millis();
+        int currentDigit = currentTime / UPDATE_INTERVAL % 10;
+        bool flashState = (currentTime / UPDATE_INTERVAL) % 2 == 0;
+        
+        // Display the same digit on all 6 positions
+        auto segments = intToSegments(std::array<int, 6>{
+            currentDigit, currentDigit,
+            currentDigit, currentDigit,
+            currentDigit, currentDigit
+        }, flashState); 
+
+        for (int i = 0; i < width; i++)
+        {
+            pixels[i] = segments[i] ? 255 : 0;
+        }
+    }
+};
 } // namespace ClockPatterns    
